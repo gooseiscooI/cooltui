@@ -1,28 +1,33 @@
 # cooltui
 
-A cozy truecolor toy box for your terminal. Pure Python, no dependencies.
+lil terminal toy box i made. aquarium, fireplace, matrix rain, snake. pure python, no deps, no rust (thank god)
 
 ```
 python3 -m cooltui
 ```
 
-Or install it as a command: `pipx install -e .` (or `uv tool install -e .`), then run `cooltui`.
+or if u want it as a real command: `pipx install -e .` (or `uv tool install -e .`) then just run `cooltui`
 
-Best in a truecolor terminal with a Nerd Font (Ghostty, kitty, WezTerm, …).
+looks best in a terminal that does truecolor + has a nerd font (ghostty, kitty, wezterm, whatever). in anything else the colors and icons might look kinda cooked
 
-| scene     | keys                                                   |
+## controls
+
+| thing     | keys                                                   |
 |-----------|--------------------------------------------------------|
 | menu      | `j/k` move · `enter`/`l` pick · `1-5` jump · `q` quit  |
 | aquarium  | `f` fish · `j` jelly · `s` shark · `b` bubbles · `space` pause |
 | fireplace | `j/k` heat · `h/l` wind                                |
-| matrix    | just vibe                                              |
+| matrix    | nothing just vibe                                      |
 | snake     | `hjkl`/`wasd`/arrows · `space` pause · `r` retry       |
 
-`q`/`esc` goes back to the menu from any scene.
+`q` or `esc` takes u back to the menu from anywhere
 
-## Adding a scene
+snake saves ur high score btw so dont let anyone see it if its bad
 
-1. Make `cooltui/scenes/yourthing.py` with a subclass of `Scene` (`resize`, `key`, `update`, `draw`).
-2. Register it in `SCENES` in `cooltui/scenes/__init__.py`.
+## adding ur own scene
 
-`draw(buf)` gets a `Buffer`: `buf.put(x, y, text, fg=(r,g,b), bg=(r,g,b))`, `buf.sprite(...)`, `buf.fill(...)`, `buf.box(...)`. Colors are RGB tuples; see the helpers in `cooltui/term.py` (`hexc`, `lerp`, `gradient`, `hsv`).
+1. make `cooltui/scenes/yourthing.py` with a class that extends `Scene` (needs `resize`, `key`, `update`, `draw`)
+2. add it to `SCENES` in `cooltui/scenes/__init__.py`
+3. thats it
+
+`draw(buf)` gets a `Buffer` and u draw on it with `buf.put(x, y, text, fg=(r,g,b), bg=(r,g,b))`, plus `buf.sprite(...)`, `buf.fill(...)`, `buf.box(...)`. colors are just rgb tuples. theres helpers in `cooltui/term.py` like `hexc`, `lerp`, `gradient`, `hsv` if u need em
