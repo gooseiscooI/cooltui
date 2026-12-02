@@ -154,6 +154,11 @@ class Aquarium(Scene):
         self.rows = [self._row_color(y) for y in range(h)]
         if not self.things:
             self.things = [Fish(self, anywhere=True) for _ in range(self.target_fish())]
+        for th in self.things:
+            lowest = max(self.top + 1, self.floor - len(th.art))
+            th.y = min(th.y, lowest)
+            if isinstance(th, Fish):
+                th.base_y = min(th.base_y, lowest - 1)
 
     def target_fish(self):
         return max(4, self.w // 14)
@@ -264,4 +269,4 @@ class Aquarium(Scene):
             hint = " f fish · j jelly · s shark · b bubbles · space pause · q back "
             buf.put((w - len(hint)) // 2, h - 1, hint, hexc("#2b2117"), bg=hexc("#e8d3a8"))
         if self.paused:
-            buf.put((w - 10) // 2, 1, " ⏸ paused ", hexc("#0b1026"), bg=hexc("#bff6ff"), bold=True)
+            buf.put((w - 10) // 2, 1, " ‖ paused ", hexc("#0b1026"), bg=hexc("#bff6ff"), bold=True)

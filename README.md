@@ -14,7 +14,7 @@ looks best in a terminal that does truecolor + has a nerd font (ghostty, kitty, 
 
 | thing     | keys                                                   |
 |-----------|--------------------------------------------------------|
-| menu      | `j/k` move · `enter`/`l` pick · `1-5` jump · `q` quit  |
+| menu      | `j/k` move · `g/G` top/bottom · `enter`/`l` pick · number keys jump · `q` quit |
 | aquarium  | `f` fish · `j` jelly · `s` shark · `b` bubbles · `space` pause |
 | fireplace | `j/k` heat · `h/l` wind                                |
 | matrix    | nothing just vibe                                      |

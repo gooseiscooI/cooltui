@@ -47,7 +47,16 @@ class Snake(Scene):
         self.bh = max(6, h - 4)
         self.ox = (w - self.bw * 2) // 2
         self.oy = 2
-        self.reset()
+        # keep the current game if it still fits on the resized board
+        def fits(p):
+            return 0 <= p[0] < self.bw and 0 <= p[1] < self.bh
+        if not hasattr(self, "body") or not all(fits(p) for p in self.body):
+            self.reset()
+        else:
+            self.particles = []
+            if self.food is None or not fits(self.food):
+                self.spawn_food()
+                self.won = self.won and self.food is None
 
     def reset(self):
         cx, cy = self.bw // 2, self.bh // 2
@@ -58,6 +67,8 @@ class Snake(Scene):
         self.speed = 8.0
         self.acc = 0.0
         self.dead = False
+        self.won = False
+        self.new_best = False
         self.paused = False
         self.particles = []
         self.spawn_food()
@@ -69,7 +80,7 @@ class Snake(Scene):
     def key(self, k):
         if k in ("q", "esc"):
             self.next = "menu"
-        elif self.dead:
+        elif self.dead or self.won:
             if k in ("r", "enter", "space"):
                 self.reset()
         elif k in ("p", "space"):
@@ -89,9 +100,7 @@ class Snake(Scene):
         body = list(self.body) if eating else list(self.body)[:-1]
         if not (0 <= nx < self.bw and 0 <= ny < self.bh) or (nx, ny) in body:
             self.dead = True
-            if self.score > self.best:
-                self.best = self.score
-                save_best(self.best)
+            self.record()
             return
         self.body.appendleft((nx, ny))
         if eating:
@@ -103,8 +112,17 @@ class Snake(Scene):
                 v = random.uniform(0.3, 1.0)
                 self.particles.append([sx, sy, math.cos(a) * v * 2, math.sin(a) * v, 1.0])
             self.spawn_food()
+            if self.food is None:   # filled the whole board
+                self.won = True
+                self.record()
         else:
             self.body.pop()
+
+    def record(self):
+        if self.score > self.best:
+            self.best = self.score
+            self.new_best = True
+            save_best(self.best)
 
     def update(self, dt):
         super().update(dt)
@@ -113,7 +131,7 @@ class Snake(Scene):
             p[1] += p[3]
             p[4] -= 0.05
         self.particles = [p for p in self.particles if p[4] > 0]
-        if self.dead or self.paused:
+        if self.dead or self.won or self.paused:
             return
         self.acc += dt
         while self.acc >= 1 / self.speed and not self.dead:
@@ -158,12 +176,12 @@ class Snake(Scene):
 
         if self.paused:
             self._banner(buf, ["paused", "", "space to resume"], hexc("#89b4fa"))
-        if self.dead:
-            lines = ["game over", "", f"score {self.score}"]
-            if self.score and self.score >= self.best:
+        if self.dead or self.won:
+            lines = ["you win!!" if self.won else "game over", "", f"score {self.score}"]
+            if self.new_best:
                 lines.append("★ new best ★")
             lines += ["", "r retry · q menu"]
-            self._banner(buf, lines, hexc("#f38ba8"))
+            self._banner(buf, lines, hexc("#a6e3a1") if self.won else hexc("#f38ba8"))
 
     def _banner(self, buf, lines, accent):
         bw = max(len(l) for l in lines) + 8

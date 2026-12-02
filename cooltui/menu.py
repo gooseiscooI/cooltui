@@ -61,7 +61,7 @@ class Menu(Scene):
             self.sel = n - 1
         elif k in ("enter", "l", "space", "right"):
             self.next = self.items[self.sel][0]
-        elif k.isdigit() and 1 <= int(k) <= n:
+        elif k.isdecimal() and 1 <= int(k) <= n:
             self.sel = int(k) - 1
             self.next = self.items[self.sel][0]
 
@@ -111,5 +111,5 @@ class Menu(Scene):
                 buf.put(bx + 9, ry, name, TEXT)
             buf.put(bx + box_w - 5, ry, str(i + 1), SUBTLE)
 
-        hint = "j/k move · enter pick · 1-5 jump · q quit"
+        hint = f"j/k move · enter pick · 1-{len(self.items)} jump · q quit"
         buf.put((w - len(hint)) // 2, min(h - 1, y + box_h + 3), hint, SUBTLE)

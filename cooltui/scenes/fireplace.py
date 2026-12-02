@@ -33,7 +33,7 @@ class Fireplace(Scene):
         self.oy = max(3, h // 4)                    # opening top row
         self.ob = h - 2                             # hearth row (bottom of opening)
         self.fw = self.ow
-        self.fh = (self.ob - self.oy) * 2           # fire pixels (2 per cell)
+        self.fh = max(2, (self.ob - self.oy) * 2)   # fire pixels (2 per cell)
         self.fire = [0] * (self.fw * self.fh)
         self.soot = [gradient(SOOT, py / max(1, self.fh)) for py in range(self.fh)]
         rng = random.Random(7)
