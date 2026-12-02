@@ -106,8 +106,8 @@ class Buffer:
         for yy in range(y + 1, y + h - 1):
             self.put(x, yy, "│", fg, bg)
             self.put(x + w - 1, yy, "│", fg, bg)
-            if bg is not None:
-                self.fill(x + 1, yy, w - 2, 1, bg)
+            if bg is not None:     # solid box: blank out whatever was underneath
+                self.put(x + 1, yy, " " * (w - 2), bg=bg)
         self.put(x, y + h - 1, "╰" + "─" * (w - 2) + "╯", fg, bg)
         if title:
             self.put(x + 2, y, f" {title} ", fg, bg, bold=True)
@@ -191,6 +191,10 @@ class Term:
                 keys.append("enter")
             elif c == " ":
                 keys.append("space")
+            elif c in "\x7f\x08":
+                keys.append("backspace")
+            elif c == "\t":
+                keys.append("tab")
             else:
                 keys.append(c)
             i += 1

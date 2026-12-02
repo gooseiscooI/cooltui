@@ -1,10 +1,10 @@
 import math
 import random
 from collections import deque
-from pathlib import Path
 
+from .. import scores
 from ..term import gradient, hexc, lerp
-from .base import Scene
+from .base import Game
 
 DIRS = {
     "up": (0, -1), "k": (0, -1), "w": (0, -1),
@@ -16,30 +16,15 @@ BODY = [hexc("#c3f7a8"), hexc("#6fd36a"), hexc("#2aa18a"), hexc("#1e6f8a")]
 BOARD_A, BOARD_B = hexc("#11151c"), hexc("#141a22")
 BORDER = hexc("#cba6f7")
 FOOD = [hexc("#ff4f6d"), hexc("#ffa0b0")]
-HIGHSCORE = Path.home() / ".local" / "share" / "cooltui" / "snake_highscore"
 
 
-def load_best():
-    try:
-        return int(HIGHSCORE.read_text().strip())
-    except (OSError, ValueError):
-        return 0
-
-
-def save_best(n):
-    try:
-        HIGHSCORE.parent.mkdir(parents=True, exist_ok=True)
-        HIGHSCORE.write_text(str(n))
-    except OSError:
-        pass
-
-
-class Snake(Scene):
+class Snake(Game):
     fps = 60
+    min_size = (24, 10)
 
     def __init__(self):
         super().__init__()
-        self.best = load_best()
+        self.best = scores.load("snake")
 
     def resize(self, w, h):
         super().resize(w, h)
@@ -77,10 +62,12 @@ class Snake(Scene):
         free = {(x, y) for x in range(self.bw) for y in range(self.bh)} - set(self.body)
         self.food = random.choice(list(free)) if free else None
 
-    def key(self, k):
-        if k in ("q", "esc"):
-            self.next = "menu"
-        elif self.dead or self.won:
+    @property
+    def finished(self):
+        return self.dead or self.won
+
+    def game_key(self, k):
+        if self.dead or self.won:
             if k in ("r", "enter", "space"):
                 self.reset()
         elif k in ("p", "space"):
@@ -122,23 +109,25 @@ class Snake(Scene):
         if self.score > self.best:
             self.best = self.score
             self.new_best = True
-            save_best(self.best)
+            scores.save("snake", self.best)
 
-    def update(self, dt):
-        super().update(dt)
+    def tick(self, dt):
         for p in self.particles:
             p[0] += p[2]
             p[1] += p[3]
             p[4] -= 0.05
         self.particles = [p for p in self.particles if p[4] > 0]
-        if self.dead or self.won or self.paused:
+        if self.dead or self.won or self.paused or self.too_small:
             return
         self.acc += dt
         while self.acc >= 1 / self.speed and not self.dead:
             self.acc -= 1 / self.speed
             self.step()
 
-    def draw(self, buf):
+    def render(self, buf):
+        if self.too_small:
+            self.draw_too_small(buf)
+            return
         w, h, ox, oy = self.w, self.h, self.ox, self.oy
         buf.fill(0, 0, w, h, hexc("#0b0e13"))
 
@@ -171,23 +160,14 @@ class Snake(Scene):
         for px, py, _, _, life in self.particles:
             buf.put(px, py, "✦" if life > 0.6 else "·", lerp(hexc("#ff7a59"), hexc("#ffe28a"), life))
 
-        footer = "hjkl/wasd/arrows move · space pause · q back"
+        footer = "hjkl/wasd/arrows move · space pause · esc menu"
         buf.put((w - len(footer)) // 2, h - 1, footer, hexc("#585b70"))
 
         if self.paused:
-            self._banner(buf, ["paused", "", "space to resume"], hexc("#89b4fa"))
+            self.banner(buf, ["paused", "", "space to resume"], hexc("#89b4fa"))
         if self.dead or self.won:
             lines = ["you win!!" if self.won else "game over", "", f"score {self.score}"]
             if self.new_best:
                 lines.append("★ new best ★")
-            lines += ["", "r retry · q menu"]
-            self._banner(buf, lines, hexc("#a6e3a1") if self.won else hexc("#f38ba8"))
-
-    def _banner(self, buf, lines, accent):
-        bw = max(len(l) for l in lines) + 8
-        bh = len(lines) + 2
-        bx, by = (self.w - bw) // 2, (self.h - bh) // 2
-        buf.box(bx, by, bw, bh, accent, bg=hexc("#1e1e2e"))
-        for i, line in enumerate(lines):
-            buf.put(bx + (bw - len(line)) // 2, by + 1 + i, line,
-                    accent if i == 0 else hexc("#cdd6f4"), bold=i == 0)
+            lines += ["", "r retry · esc menu"]
+            self.banner(buf, lines, hexc("#a6e3a1") if self.won else hexc("#f38ba8"))

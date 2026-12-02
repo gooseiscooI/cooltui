@@ -4,8 +4,7 @@ from .menu import Menu
 from .scenes import SCENES
 from .term import Buffer, Term
 
-FACTORIES = {key: cls for key, _, _, _, _, cls in SCENES}
-ORDER = [key for key, *_ in SCENES]
+FACTORIES = {e.key: e.cls for e in SCENES}
 
 
 def run():
@@ -44,8 +43,7 @@ def loop(term):
             if nxt == "quit":
                 return
             if nxt == "menu":
-                sel = next((i for i, k in enumerate(ORDER) if FACTORIES[k] is came_from), 0)
-                scene = Menu(selected=sel)
+                scene = Menu(came_from=came_from)
             else:
                 scene = FACTORIES[nxt]()
             scene.resize(w, h)

@@ -1,7 +1,7 @@
 [project]
 name = "cooltui"
 version = "0.1.0"
-description = "a cozy truecolor terminal toy box: aquarium, fireplace, matrix rain, snake"
+description = "a cozy truecolor terminal toy box: chill scenes and lil games"
 requires-python = ">=3.10"
 dependencies = []
 
