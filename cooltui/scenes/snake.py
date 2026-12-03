@@ -4,6 +4,7 @@ from collections import deque
 
 from .. import scores
 from ..term import gradient, hexc, lerp
+from ..theme import T
 from .base import Game
 
 DIRS = {
@@ -12,10 +13,11 @@ DIRS = {
     "left": (-1, 0), "h": (-1, 0), "a": (-1, 0),
     "right": (1, 0), "l": (1, 0), "d": (1, 0),
 }
-BODY = [hexc("#c3f7a8"), hexc("#6fd36a"), hexc("#2aa18a"), hexc("#1e6f8a")]
-BOARD_A, BOARD_B = hexc("#11151c"), hexc("#141a22")
-BORDER = hexc("#cba6f7")
-FOOD = [hexc("#ff4f6d"), hexc("#ffa0b0")]
+def BODY(): return [lerp(T.green, T.text, 0.5), T.green, T.teal, T.blue]
+def BOARD_A(): return T.crust
+def BOARD_B(): return lerp(T.crust, T.mantle, 0.6)
+def BORDER(): return T.mauve
+def FOOD(): return [T.red, lerp(T.red, T.text, 0.5)]
 
 
 class Snake(Game):
@@ -129,45 +131,45 @@ class Snake(Game):
             self.draw_too_small(buf)
             return
         w, h, ox, oy = self.w, self.h, self.ox, self.oy
-        buf.fill(0, 0, w, h, hexc("#0b0e13"))
+        buf.fill(0, 0, w, h, T.crust)
 
         # header
-        buf.put(ox, 0, "󱔎 snake", hexc("#a6e3a1"), bold=True)
+        buf.put(ox, 0, "󱔎 snake", T.green, bold=True)
         stats = f"score {self.score}   best {self.best}"
-        buf.put(ox + self.bw * 2 - len(stats), 0, stats, hexc("#f9e2af"), bold=True)
+        buf.put(ox + self.bw * 2 - len(stats), 0, stats, T.yellow, bold=True)
 
         # board
-        buf.box(ox - 1, oy - 1, self.bw * 2 + 2, self.bh + 2, BORDER)
+        buf.box(ox - 1, oy - 1, self.bw * 2 + 2, self.bh + 2, BORDER())
         for y in range(self.bh):
             for x in range(self.bw):
-                c = BOARD_A if (x + y) % 2 else BOARD_B
+                c = BOARD_A() if (x + y) % 2 else BOARD_B()
                 buf.fill(ox + x * 2, oy + y, 2, 1, c)
 
         if self.food:
             fx, fy = self.food
             pulse = (math.sin(self.t * 6) + 1) / 2
-            buf.put(ox + fx * 2, oy + fy, "▐▌", lerp(FOOD[0], FOOD[1], pulse), bold=True)
+            buf.put(ox + fx * 2, oy + fy, "▐▌", lerp(FOOD()[0], FOOD()[1], pulse), bold=True)
 
         n = len(self.body)
         for i, (x, y) in enumerate(self.body):
-            col = gradient(BODY, i / max(1, n - 1))
+            col = gradient(BODY(), i / max(1, n - 1))
             buf.put(ox + x * 2, oy + y, "██", col)
         if self.body:
             hx, hy = self.body[0]
             eyes = {(1, 0): " ▪", (-1, 0): "▪ ", (0, -1): "▀▀", (0, 1): "▄▄"}[self.dir]
-            buf.put(ox + hx * 2, oy + hy, eyes, hexc("#0b0e13"), bg=BODY[0])
+            buf.put(ox + hx * 2, oy + hy, eyes, T.crust, bg=BODY()[0])
 
         for px, py, _, _, life in self.particles:
             buf.put(px, py, "✦" if life > 0.6 else "·", lerp(hexc("#ff7a59"), hexc("#ffe28a"), life))
 
         footer = "hjkl/wasd/arrows move · space pause · esc menu"
-        buf.put((w - len(footer)) // 2, h - 1, footer, hexc("#585b70"))
+        buf.put((w - len(footer)) // 2, h - 1, footer, T.overlay)
 
         if self.paused:
-            self.banner(buf, ["paused", "", "space to resume"], hexc("#89b4fa"))
+            self.banner(buf, ["paused", "", "space to resume"], T.blue)
         if self.dead or self.won:
             lines = ["you win!!" if self.won else "game over", "", f"score {self.score}"]
             if self.new_best:
                 lines.append("★ new best ★")
             lines += ["", "r retry · esc menu"]
-            self.banner(buf, lines, hexc("#a6e3a1") if self.won else hexc("#f38ba8"))
+            self.banner(buf, lines, T.green if self.won else T.red)

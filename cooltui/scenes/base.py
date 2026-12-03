@@ -1,4 +1,4 @@
-from ..term import hexc
+from ..theme import T
 
 
 class Scene:
@@ -6,6 +6,7 @@ class Scene:
 
     fps = 30
     min_size = (0, 0)     # (w, h) below which draw_too_small() kicks in
+    show_hints = True     # standby turns this off so key hints don't pop up
 
     def __init__(self):
         self.next = None
@@ -34,19 +35,19 @@ class Scene:
     def draw_too_small(self, buf):
         msg = [f"make me bigger pls ({self.w}x{self.h})",
                f"need at least {self.min_size[0]}x{self.min_size[1]}", "esc to go back"]
-        buf.fill(0, 0, self.w, self.h, hexc("#11111b"))
+        buf.fill(0, 0, self.w, self.h, T.crust)
         for i, line in enumerate(msg):
-            buf.put((self.w - len(line)) // 2, self.h // 2 - 1 + i, line, hexc("#f38ba8") if i == 0 else hexc("#6c7086"))
+            buf.put((self.w - len(line)) // 2, self.h // 2 - 1 + i, line, T.red if i == 0 else T.overlay)
 
     def banner(self, buf, lines, accent):
         """Centered popup box; first line is the title."""
         bw = max(len(l) for l in lines) + 8
         bh = len(lines) + 2
         bx, by = (self.w - bw) // 2, (self.h - bh) // 2
-        buf.box(bx, by, bw, bh, accent, bg=hexc("#1e1e2e"))
+        buf.box(bx, by, bw, bh, accent, bg=T.base)
         for i, line in enumerate(lines):
             buf.put(bx + (bw - len(line)) // 2, by + 1 + i, line,
-                    accent if i == 0 else hexc("#cdd6f4"), bold=i == 0)
+                    accent if i == 0 else T.text, bold=i == 0)
 
 
 class Game(Scene):
@@ -108,16 +109,16 @@ class Game(Scene):
     def draw_prompt(self, buf):
         bw, bh = 30, 9
         bx, by = (self.w - bw) // 2, (self.h - bh) // 2
-        accent = hexc("#89b4fa")
-        buf.box(bx, by, bw, bh, accent, bg=hexc("#1e1e2e"))
+        accent = T.blue
+        buf.box(bx, by, bw, bh, accent, bg=T.base)
         title = "continue?"
         buf.put(bx + (bw - len(title)) // 2, by + 2, title, accent, bold=True)
         for i, label in enumerate(self.PROMPT):
             y = by + 4 + i
             if i == self.prompt:
-                buf.fill(bx + 3, y, bw - 6, 1, hexc("#313244"))
-                buf.put(bx + 5, y, "❯ " + label, hexc("#f9e2af"), bold=True)
+                buf.fill(bx + 3, y, bw - 6, 1, T.surface0)
+                buf.put(bx + 5, y, "❯ " + label, T.yellow, bold=True)
             else:
-                buf.put(bx + 7, y, label, hexc("#a6adc8"))
+                buf.put(bx + 7, y, label, T.subtext)
         hint = "j/k · enter · esc resume"
-        buf.put(bx + (bw - len(hint)) // 2, by + bh - 1, f" {hint} "[: bw - 2], hexc("#6c7086"))
+        buf.put(bx + (bw - len(hint)) // 2, by + bh - 1, f" {hint} "[: bw - 2], T.overlay)

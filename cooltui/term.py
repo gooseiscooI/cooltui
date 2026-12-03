@@ -112,6 +112,13 @@ class Buffer:
         if title:
             self.put(x + 2, y, f" {title} ", fg, bg, bold=True)
 
+    def dim(self, k):
+        """Fade the whole frame toward black (k=1 untouched, k=0 black)."""
+        def f(c):
+            return None if c is None else (int(c[0] * k), int(c[1] * k), int(c[2] * k))
+        self.fg = [f(c) for c in self.fg]
+        self.bg = [f(c) for c in self.bg]
+
     def render(self, prev, force=False):
         out = []
         cur = None

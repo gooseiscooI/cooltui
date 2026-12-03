@@ -3,6 +3,7 @@ import random
 
 from .. import scores
 from ..term import gradient, hexc, lerp, scale
+from ..theme import T
 from .base import Game
 
 WORDS = """
@@ -24,13 +25,13 @@ whisper giggle wander ponder drift float glide hover twirl wiggle sparkle
 gentle mellow sleepy fuzzy fluffy snug toasty breezy dreamy quiet calm
 """.split()
 
-BG = [hexc("#0d0b1f"), hexc("#1d1533"), hexc("#2a1b3d")]
-TEXT = hexc("#cdd6f4")
-TYPED = hexc("#585b70")
-DANGER = hexc("#f38ba8")
-ACCENT = hexc("#f5c2e7")
-GROUND = hexc("#313244")
-HEART = hexc("#f38ba8")
+def BG(): return [T.crust, T.mantle, T.base]
+def TEXT(): return T.text
+def TYPED(): return T.overlay
+def DANGER(): return T.red
+def ACCENT(): return T.pink
+def GROUND(): return T.surface0
+def HEART(): return T.red
 LIVES = 5
 
 
@@ -135,7 +136,7 @@ class Typefall(Game):
             a = random.uniform(0, math.tau)
             v = random.uniform(3, 12)
             self.particles.append([wd.x + i, self.top + wd.y, math.cos(a) * v, math.sin(a) * v * 0.5 - 3, 1.0, ch,
-                                   gradient([ACCENT, hexc("#89dceb"), hexc("#a6e3a1")], random.random())])
+                                   gradient([ACCENT(), T.sky, T.green], random.random())])
         self.words.remove(wd)
         self.target = None
 
@@ -180,7 +181,7 @@ class Typefall(Game):
                 self.hurt_t = 0.5
                 for i, ch in enumerate(wd.text):
                     self.particles.append([wd.x + i, self.ground - 1, random.uniform(-4, 4),
-                                           random.uniform(-6, -2), 0.8, ch, DANGER])
+                                           random.uniform(-6, -2), 0.8, ch, DANGER()])
                 if self.lives <= 0:
                     self.over = True
                     self.record()
@@ -196,29 +197,29 @@ class Typefall(Game):
         top, ground = self.top, self.ground
 
         for y in range(h):
-            c = gradient(BG, y / max(1, h - 1))
+            c = gradient(BG(), y / max(1, h - 1))
             if self.hurt_t > 0:
-                c = lerp(c, hexc("#5a1a2a"), self.hurt_t)
+                c = lerp(c, lerp(T.crust, T.red, 0.35), self.hurt_t)
             buf.fill(0, y, w, 1, c)
         for x, y, ph in self.stars:
             if math.sin(t * 1.5 + ph) > 0.6:
-                buf.put(x, y, "·", hexc("#6c7086"))
+                buf.put(x, y, "·", T.overlay)
 
         # header
-        buf.put(1, 0, "\U000f030c typefall", ACCENT, bold=True)
+        buf.put(1, 0, "\U000f030c typefall", ACCENT(), bold=True)
         hearts = "♥ " * self.lives + "♡ " * (LIVES - self.lives)
-        buf.put((w - len(hearts)) // 2, 0, hearts.rstrip(), HEART, bold=True)
+        buf.put((w - len(hearts)) // 2, 0, hearts.rstrip(), HEART(), bold=True)
         combo = f"x{1 + self.combo // 5} " if self.combo >= 5 else ""
         stats = f"{combo}lvl {self.level}  score {self.score}  best {self.best}"
-        buf.put(w - len(stats) - 1, 0, stats, hexc("#f9e2af"), bold=True)
+        buf.put(w - len(stats) - 1, 0, stats, T.yellow, bold=True)
 
         # ground + cannon
-        buf.put(0, ground, "▀" * w, GROUND)
+        buf.put(0, ground, "▀" * w, GROUND())
         cx, cy = self.cannon
-        cannon_col = DANGER if self.typo_t > 0 else ACCENT
-        buf.put(cx - 1, cy, "▟█▙", cannon_col, bg=GROUND)
+        cannon_col = DANGER() if self.typo_t > 0 else ACCENT()
+        buf.put(cx - 1, cy, "▟█▙", cannon_col, bg=GROUND())
         if self.typo_t > 0:
-            buf.put(cx + 3, cy - 1, "✗", DANGER, bold=True)
+            buf.put(cx + 3, cy - 1, "✗", DANGER(), bold=True)
 
         # beams: a dotted line from the cannon to the letter just typed
         for wd, i, life in self.beams:
@@ -229,17 +230,17 @@ class Typefall(Game):
             for s in range(1, steps):
                 f = s / steps
                 buf.put(cx + (tx - cx) * f, cy - 1 + (ty - cy + 1) * f, "·",
-                        lerp(GROUND, ACCENT, life / 0.15), transparent=True)
+                        lerp(GROUND(), ACCENT(), life / 0.15), transparent=True)
 
         # words
         for wd in self.words:
             y = top + wd.y
             danger = min(1.0, max(0.0, wd.y / max(1, ground - top) - 0.4) / 0.6)
-            col = lerp(TEXT, DANGER, danger)
+            col = lerp(TEXT(), DANGER(), danger)
             if wd is self.target:
-                buf.put(wd.x - 1, y, "‹", ACCENT, bold=True)
-                buf.put(wd.x + len(wd.text), y, "›", ACCENT, bold=True)
-            buf.put(wd.x, y, wd.text[: wd.typed], TYPED)
+                buf.put(wd.x - 1, y, "‹", ACCENT(), bold=True)
+                buf.put(wd.x + len(wd.text), y, "›", ACCENT(), bold=True)
+            buf.put(wd.x, y, wd.text[: wd.typed], TYPED())
             rest = wd.text[wd.typed:]
             if wd is self.target and rest:
                 buf.put(wd.x + wd.typed, y, rest[0], hexc("#ffffff"), bold=True)
@@ -248,18 +249,18 @@ class Typefall(Game):
                 buf.put(wd.x + wd.typed, y, rest, col, bold=wd.typed > 0)
 
         for x, y, _, _, life, ch, color in self.particles:
-            buf.put(x, y, ch, lerp(hexc("#1d1533"), color, life), transparent=True)
+            buf.put(x, y, ch, lerp(T.mantle, color, life), transparent=True)
 
         footer = "type the falling words · backspace drop target · space pause · esc menu"
         if len(footer) > w:
             footer = "type! · space pause · esc menu"
-        buf.put((w - len(footer)) // 2, h - 1, footer, hexc("#585b70"))
+        buf.put((w - len(footer)) // 2, h - 1, footer, T.overlay)
 
         if self.paused:
-            self.banner(buf, ["paused", "", "space to resume"], hexc("#89b4fa"))
+            self.banner(buf, ["paused", "", "space to resume"], T.blue)
         elif self.over:
             lines = ["game over", "", f"score {self.score}", f"{self.cleared} words, level {self.level}"]
             if self.new_best:
                 lines.append("★ new best ★")
             lines += ["", "r retry · esc menu"]
-            self.banner(buf, lines, DANGER)
+            self.banner(buf, lines, DANGER())

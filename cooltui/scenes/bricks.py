@@ -3,17 +3,17 @@ import random
 
 from .. import scores
 from ..term import gradient, hexc, lerp, scale
+from ..theme import T
 from .base import Game
 
 BRICK_W = 6            # columns per brick (5 drawn + 1 gap)
 ASPECT = 0.5           # terminal cells are ~2x taller than wide, so vertical speed is halved
-ROW_COLORS = [hexc(c) for c in ("#f38ba8", "#fab387", "#f9e2af", "#a6e3a1",
-                                "#89dceb", "#b4befe", "#cba6f7")]
-BG = [hexc("#0b0b14"), hexc("#161328")]
-BORDER = hexc("#f9e2af")
-PADDLE = [hexc("#89b4fa"), hexc("#cdd6f4"), hexc("#89b4fa")]
+def ROW_COLORS(): return [T.red, T.peach, T.yellow, T.green, T.sky, T.lavender, T.mauve]
+def BG(): return [T.crust, T.mantle]
+def BORDER(): return T.yellow
+def PADDLE(): return [T.blue, T.text, T.blue]
 BALL = hexc("#ffffff")
-HEART = hexc("#f38ba8")
+def HEART(): return T.red
 
 
 def pattern(level, i, r, cols, rows):
@@ -132,7 +132,7 @@ class Bricks(Game):
     def hit(self, key):
         i, r = key
         self.bricks[key] -= 1
-        color = ROW_COLORS[r % len(ROW_COLORS)]
+        color = ROW_COLORS()[r % len(ROW_COLORS())]
         sx, sy = self.fx + i * BRICK_W + 2.5, self.fy + self.brick_top + r
         if self.bricks[key] > 0:
             self.burst(sx, sy, hexc("#ffffff"), 4)
@@ -185,7 +185,7 @@ class Bricks(Game):
 
         if self.by >= self.fh:
             self.lives -= 1
-            self.burst(self.fx + self.bx, self.fy + self.fh - 1, HEART, 20)
+            self.burst(self.fx + self.bx, self.fy + self.fh - 1, HEART(), 20)
             if self.lives <= 0:
                 self.over = True
                 self.record()
@@ -231,21 +231,21 @@ class Bricks(Game):
             self.draw_too_small(buf)
             return
         for y in range(h):
-            buf.fill(0, y, w, 1, gradient(BG, y / max(1, h - 1)))
+            buf.fill(0, y, w, 1, gradient(BG(), y / max(1, h - 1)))
         fx, fy = self.fx, self.fy
 
         # header
-        buf.put(fx, 0, "\U000f07fe bricks", BORDER, bold=True)
+        buf.put(fx, 0, "\U000f07fe bricks", BORDER(), bold=True)
         hearts = "♥ " * self.lives + "♡ " * max(0, 3 - self.lives)
-        buf.put((w - len(hearts)) // 2, 0, hearts.rstrip(), HEART, bold=True)
+        buf.put((w - len(hearts)) // 2, 0, hearts.rstrip(), HEART(), bold=True)
         stats = f"lvl {self.level + 1}  score {self.score}  best {self.best}"
-        buf.put(fx + self.fw - len(stats), 0, stats, hexc("#f9e2af"), bold=True)
+        buf.put(fx + self.fw - len(stats), 0, stats, T.yellow, bold=True)
 
-        buf.box(fx - 1, fy - 1, self.fw + 2, self.fh + 2, scale(BORDER, 0.6))
+        buf.box(fx - 1, fy - 1, self.fw + 2, self.fh + 2, scale(BORDER(), 0.6))
 
         # bricks
         for (i, r), hp in self.bricks.items():
-            color = ROW_COLORS[r % len(ROW_COLORS)]
+            color = ROW_COLORS()[r % len(ROW_COLORS())]
             x, y = fx + i * BRICK_W, fy + self.brick_top + r
             if hp == 1:
                 buf.put(x, y, "█████", color)
@@ -256,28 +256,28 @@ class Bricks(Game):
         # paddle
         py = fy + self.paddle_y
         for j in range(self.pw):
-            col = gradient(PADDLE, j / max(1, self.pw - 1))
+            col = gradient(PADDLE(), j / max(1, self.pw - 1))
             buf.put(fx + self.px + j, py, "▀", lerp(col, hexc("#ffffff"), self.bump))
 
         # ball + trail
         for k, (tx, ty) in enumerate(self.trail[:-1]):
-            buf.put(fx + tx, fy + ty, "·", lerp(hexc("#45475a"), BALL, k / 5), transparent=True)
+            buf.put(fx + tx, fy + ty, "·", lerp(T.surface1, BALL, k / 5), transparent=True)
         buf.put(fx + self.bx, fy + self.by, "●", BALL, bold=True)
 
         for x, y, _, _, life, color in self.particles:
-            buf.put(x, y, "▪" if life > 0.5 else "·", lerp(hexc("#313244"), color, life))
+            buf.put(x, y, "▪" if life > 0.5 else "·", lerp(T.surface0, color, life))
 
         footer = ("space launch · " if self.held else "") + "h/l or ←/→ move · p pause · esc menu"
-        buf.put((w - len(footer)) // 2, h - 1, footer, hexc("#585b70"))
+        buf.put((w - len(footer)) // 2, h - 1, footer, T.overlay)
 
         if self.clear_t > 0:
             self.banner(buf, [f"level {self.level + 1} cleared!", "", f"+{100 * (self.level + 1)} bonus"],
-                        hexc("#a6e3a1"))
+                        T.green)
         elif self.paused:
-            self.banner(buf, ["paused", "", "p to resume"], hexc("#89b4fa"))
+            self.banner(buf, ["paused", "", "p to resume"], T.blue)
         elif self.over:
             lines = ["game over", "", f"score {self.score}", f"reached level {self.level + 1}"]
             if self.new_best:
                 lines.append("★ new best ★")
             lines += ["", "r retry · esc menu"]
-            self.banner(buf, lines, hexc("#f38ba8"))
+            self.banner(buf, lines, T.red)

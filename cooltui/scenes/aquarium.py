@@ -265,7 +265,7 @@ class Aquarium(Scene):
         for th in sorted(self.things, key=lambda th: th.z):
             th.draw(buf)
 
-        if self.t < 6:
+        if self.t < 6 and self.show_hints:
             hint = " f fish · j jelly · s shark · b bubbles · space pause · q back "
             buf.put((w - len(hint)) // 2, h - 1, hint, hexc("#2b2117"), bg=hexc("#e8d3a8"))
         if self.paused:

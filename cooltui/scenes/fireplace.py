@@ -143,6 +143,6 @@ class Fireplace(Scene):
         for sx, sy, _, _, life in self.sparks:
             buf.put(sx, sy, "·" if life < 0.5 else "•", lerp(hexc("#ff4d00"), hexc("#ffe28a"), life), bold=True)
 
-        if self.t < 6:
+        if self.t < 6 and self.show_hints:
             hint = " ↑↓/jk heat · ←→/hl wind · q back "
             buf.put((w - len(hint)) // 2, h - 1, hint, hexc("#2a1a14"), bg=hexc("#f5e1c0"))
